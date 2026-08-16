@@ -46,6 +46,21 @@ class UpstreamCharacterizationTests(unittest.TestCase):
     def test_runtime_database_config_is_not_committed(self):
         self.assertFalse((OMEKA / "config/database.ini").exists())
 
+    def test_oidc_http_dependencies_include_security_updates(self):
+        lock = json.loads((OMEKA / "modules/OIDC/composer.lock").read_text())
+        versions = {package["name"]: package["version"] for package in lock["packages"]}
+        self.assertEqual("7.15.3", versions["guzzlehttp/guzzle"])
+        self.assertEqual("2.13.0", versions["guzzlehttp/psr7"])
+        installed = json.loads(
+            (OMEKA / "modules/OIDC/vendor/composer/installed.json").read_text()
+        )
+        installed_versions = {
+            package["name"]: package["version"]
+            for package in installed["packages"]
+        }
+        self.assertEqual(versions["guzzlehttp/guzzle"], installed_versions["guzzlehttp/guzzle"])
+        self.assertEqual(versions["guzzlehttp/psr7"], installed_versions["guzzlehttp/psr7"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,13 @@
 # OpenStack Hub packaging candidate instructions
 
-This branch is a packaging-only candidate rooted at the locked upstream SDS
-frontend baseline. Preserve upstream Omeka/SDS behavior and history.
+This branch is a security-remediation candidate rooted at the selected upstream
+SDS frontend baseline. Preserve Omeka/SDS behavior and history while allowing
+reviewed dependency-only security updates requested by the fork owner.
 
-- Never modify files below `omeka/`.
+- Never modify application PHP, theme, or module behavior below `omeka/`.
+- Dependency remediation may update only the OIDC module's `composer.json`,
+  `composer.lock`, and Composer-managed `vendor/` tree. Require Composer audit,
+  syntax/characterization tests, and an image scan for every such change.
 - Packaging changes are limited to `AGENTS.md`, `.dockerignore`, `Dockerfile`,
   `Makefile`, `docs/packaging/`, `packaging/`, and `tests/`.
 - Keep database, OIDC, and other credentials out of Git and container layers.
@@ -13,6 +17,6 @@ frontend baseline. Preserve upstream Omeka/SDS behavior and history.
   do not mutate the source checkout or bake rendered configuration into images.
 - Run `make test` before every commit. Container handover additionally requires
   `make test-container` and the OpenStack Hub candidate validator.
-- Commits on `packaging/openstack-hub-v1` are unpublished candidate evidence.
-  Do not push, rewrite history, or describe them as approved fork commits.
-
+- Commits on `agent/security-clean-images` are fork-owner-authorized candidate
+  evidence. Push only tested commits to `jayadeyemi/sds-frontend`; do not push
+  to either upstream repository or describe the branch as a release.

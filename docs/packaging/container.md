@@ -24,3 +24,16 @@ Startup renders `database.ini` from `OMEKA_DB_USER`, `OMEKA_DB_PASSWORD`,
 Run `make test`, `make image`, and `make test-container`. Override `IMAGE` to
 select a local-registry tag. Deployment must use the resulting repository
 digest, never the mutable build tag.
+
+## Security inventory correction
+
+Syft 1.50.0 assigns the PHP 8.2.33 interpreter version to the `curl.so`
+extension and emits a nonexistent generic `curl` 8.2.33 component. The real
+Debian `curl`, `libcurl4`, and `libcurl4-openssl-dev` components remain present
+with their actual package versions.
+
+`packaging/curate_syft_sbom.py` removes only that exact impossible component,
+updates its dependency references, requires all three Debian packages to remain,
+and writes a separate correction record. It refuses unfamiliar SBOM shapes or
+multiple matches. This is an auditable inventory correction, not a general
+scanner suppression.

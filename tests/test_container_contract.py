@@ -69,6 +69,12 @@ class ContainerContractTests(unittest.TestCase):
 
     def test_package_manager_timestamp_artifacts_are_removed(self):
         dockerfile = (ROOT / "Dockerfile").read_text()
+        for package in (
+            "libaprutil1-dbd-sqlite3=1.6.3-3+deb13u1",
+            "libaprutil1-ldap=1.6.3-3+deb13u1",
+            "libaprutil1t64=1.6.3-3+deb13u1",
+        ):
+            self.assertIn(package, dockerfile)
         for path in (
             "/var/cache/ldconfig/aux-cache",
             "/var/log/alternatives.log",

@@ -110,6 +110,9 @@ RUN sed -i \
     && apt-get install -y --no-install-recommends \
       ghostscript=10.05.1~dfsg-1+deb13u1 \
       imagemagick=8:7.1.1.43+dfsg1-1+deb13u11 \
+      libaprutil1-dbd-sqlite3=1.6.3-3+deb13u1 \
+      libaprutil1-ldap=1.6.3-3+deb13u1 \
+      libaprutil1t64=1.6.3-3+deb13u1 \
       libfreetype6=2.13.3+dfsg-1+deb13u1 \
       libicu76=76.1-4 \
       libjpeg62-turbo=1:2.1.5-4 \

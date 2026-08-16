@@ -144,7 +144,8 @@ COPY --from=php-builder /usr/lib/apache2/modules/libphp.so /usr/lib/apache2/modu
 
 RUN ldconfig \
     && php -r 'exit(LIBXML_DOTTED_VERSION === "2.15.3" ? 0 : 1);' \
-    && php -r 'foreach (["dom", "SimpleXML", "xml", "xmlreader", "xmlwriter", "curl", "gd", "intl", "mbstring", "pdo_mysql", "zip"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "missing extension {$extension}\n"); exit(1); } }'
+    && php -r 'foreach (["dom", "SimpleXML", "xml", "xmlreader", "xmlwriter", "curl", "gd", "intl", "mbstring", "pdo_mysql", "zip"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "missing extension {$extension}\n"); exit(1); } }' \
+    && rm -f /var/cache/ldconfig/aux-cache
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && a2enmod rewrite headers \

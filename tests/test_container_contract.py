@@ -77,6 +77,10 @@ class ContainerContractTests(unittest.TestCase):
             "/var/log/dpkg.log",
         ):
             self.assertIn(path, dockerfile)
+        self.assertRegex(
+            dockerfile,
+            re.compile(r"RUN ldconfig.*?rm -f /var/cache/ldconfig/aux-cache", re.DOTALL),
+        )
 
     def test_media_policy_is_fixed_and_reviewable(self):
         policy = (ROOT / "packaging" / "imagemagick-policy.xml").read_text()

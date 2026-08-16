@@ -22,7 +22,9 @@ RUN apt-get update \
       poppler-utils=22.12.0-2+deb12u3 \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" curl gd intl mbstring pdo_mysql zip \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /var/cache/ldconfig/aux-cache /var/log/alternatives.log \
+      /var/log/apt/history.log /var/log/apt/term.log /var/log/dpkg.log
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && a2enmod rewrite headers \

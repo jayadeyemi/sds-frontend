@@ -32,7 +32,17 @@ class ContainerContractTests(unittest.TestCase):
         self.assertEqual(2, len(digests))
         self.assertIn("tar -C", script)
 
+    def test_package_manager_timestamp_artifacts_are_removed(self):
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        for path in (
+            "/var/cache/ldconfig/aux-cache",
+            "/var/log/alternatives.log",
+            "/var/log/apt/history.log",
+            "/var/log/apt/term.log",
+            "/var/log/dpkg.log",
+        ):
+            self.assertIn(path, dockerfile)
+
 
 if __name__ == "__main__":
     unittest.main()
-

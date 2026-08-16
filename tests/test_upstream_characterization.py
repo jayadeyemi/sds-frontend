@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -60,6 +61,77 @@ class UpstreamCharacterizationTests(unittest.TestCase):
         }
         self.assertEqual(versions["guzzlehttp/guzzle"], installed_versions["guzzlehttp/guzzle"])
         self.assertEqual(versions["guzzlehttp/psr7"], installed_versions["guzzlehttp/psr7"])
+
+    def test_default_media_contract_keeps_existing_thumbnail_formats(self):
+        settings = (OMEKA / "application/src/Form/SettingForm.php").read_text()
+        media_block = re.search(
+            r"const MEDIA_TYPE_WHITELIST = \[(.*?)\n    \];",
+            settings,
+            re.DOTALL,
+        )
+        extension_block = re.search(
+            r"const EXTENSION_WHITELIST = \[(.*?)\n    \];",
+            settings,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(media_block)
+        self.assertIsNotNone(extension_block)
+        media_types = set(re.findall(r"'([^']+)'", media_block.group(1)))
+        extensions = set(re.findall(r"'([^']+)'", extension_block.group(1)))
+        self.assertTrue(
+            {
+                "image/bmp",
+                "image/gif",
+                "image/jp2",
+                "image/jpeg",
+                "image/png",
+                "image/tiff",
+                "image/webp",
+                "image/x-icon",
+            }.issubset(media_types)
+        )
+        self.assertTrue(
+            {
+                "bmp",
+                "gif",
+                "ico",
+                "j2k",
+                "jp2",
+                "jpeg",
+                "jpg",
+                "png",
+                "tif",
+                "tiff",
+                "webp",
+            }.issubset(extensions)
+        )
+        self.assertNotIn("image/heic", media_types)
+        self.assertNotIn("image/avif", media_types)
+        self.assertNotIn("heic", extensions)
+        self.assertNotIn("avif", extensions)
+
+    def test_imagemagick_thumbnailer_contract_is_unchanged(self):
+        thumbnailer = (OMEKA / "application/src/File/Thumbnailer/ImageMagick.php").read_text()
+        self.assertIn("const CONVERT_COMMAND = 'convert';", thumbnailer)
+        self.assertIn("if ($mediaType == 'application/pdf')", thumbnailer)
+        self.assertIn("if (strpos($mediaType, 'video/') === 0)", thumbnailer)
+        self.assertIn("$tempPath = sprintf('%s.%s', $tempFile->getTempPath(), 'jpg');", thumbnailer)
+
+    def test_existing_xml_consumers_keep_dom_and_simplexml_behavior(self):
+        bulk_edit = (OMEKA / "modules/BulkEdit/Module.php").read_text()
+        value_suggest = (
+            OMEKA / "modules/ValueSuggest/src/Suggester/Getty/ConaSearch.php"
+        ).read_text()
+        self.assertIn("new \\DOMDocument()", bulk_edit)
+        self.assertIn("$doc->loadXML($xml)", bulk_edit)
+        self.assertIn("simplexml_load_string($response->getBody())", value_suggest)
+
+    def test_oidc_client_contract_supports_discovered_endpoint_topologies(self):
+        controller = (OMEKA / "modules/OIDC/src/Controller/OIDCController.php").read_text()
+        self.assertIn("get('oidc_discovery')", controller)
+        self.assertIn("(new IssuerBuilder())->build($discoveryDocumentURI)", controller)
+        self.assertIn("'token_endpoint_auth_method' => 'client_secret_basic'", controller)
+        self.assertIn("->setIssuer($issuer)", controller)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ContainerContractTests(unittest.TestCase):
+    def test_base_image_and_runtime_user_are_immutable(self):
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        self.assertRegex(dockerfile.splitlines()[0], r"^FROM .+@sha256:[0-9a-f]{64}$")
+        self.assertIn("USER 10001:10001", dockerfile)
+        self.assertIn("EXPOSE 8080", dockerfile)
+        self.assertNotRegex(dockerfile, re.compile(r"\b(latest|sudo)\b"))
+
+    def test_runtime_configuration_is_not_baked_into_image(self):
+        ignored = {
+            line.strip()
+            for line in (ROOT / ".dockerignore").read_text().splitlines()
+            if line.strip() and not line.startswith("#")
+        }
+        self.assertIn("omeka/SDS_2_0/omekaS_v_4_1_1/config/local.config.php", ignored)
+        self.assertIn("omeka/SDS_2_0/omekaS_v_4_1_1/config/database.ini", ignored)
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        self.assertIn("/run/omeka/local.config.php", dockerfile)
+        self.assertIn("/run/omeka/database.ini", dockerfile)
+
+    def test_substitution_script_uses_locked_tree_digests(self):
+        script = (ROOT / "packaging/apply-substitutions.sh").read_text()
+        digests = re.findall(r"[0-9a-f]{64}", script)
+        self.assertEqual(2, len(digests))
+        self.assertIn("tar -C", script)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

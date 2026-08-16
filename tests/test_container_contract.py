@@ -18,13 +18,23 @@ class ContainerContractTests(unittest.TestCase):
         self.assertEqual("FROM runtime-base AS runtime", from_lines[-1])
         self.assertIn("USER 10001:10001", dockerfile)
         self.assertIn("EXPOSE 8080", dockerfile)
+        self.assertIn("ARG SOURCE_DATE_EPOCH", dockerfile)
+        self.assertIn("SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}", dockerfile)
+        self.assertIn('test -n "${SOURCE_DATE_EPOCH}"', dockerfile)
         self.assertNotRegex(dockerfile, re.compile(r"\b(latest|sudo)\b"))
+
+    def test_make_builds_use_the_committed_source_epoch(self):
+        makefile = (ROOT / "Makefile").read_text()
+        self.assertIn('SOURCE_REVISION ?= $(shell git rev-parse HEAD)', makefile)
+        self.assertIn('git show -s --format=%ct "$(SOURCE_REVISION)"', makefile)
+        self.assertIn('--build-arg "SOURCE_REVISION=$(SOURCE_REVISION)"', makefile)
+        self.assertIn('--build-arg "SOURCE_DATE_EPOCH=$(SOURCE_DATE_EPOCH)"', makefile)
 
     def test_debug_target_is_explicitly_non_deployable(self):
         dockerfile = (ROOT / "Dockerfile").read_text()
         makefile = (ROOT / "Makefile").read_text()
         self.assertIn('io.openstack-hub.sds.deployable="false"', dockerfile)
-        self.assertIn("docker build --pull --target debug", makefile)
+        self.assertIn("--target debug --tag", makefile)
         tracked = subprocess.run(
             ["git", "ls-files", "-z"],
             cwd=ROOT,

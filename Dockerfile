@@ -3,9 +3,11 @@ FROM docker.io/library/php:8.2.33-apache-trixie@sha256:7e06895d44c29647db123c1b6
 ARG DEBIAN_SNAPSHOT=20260816T000000Z
 ARG LIBXML_VERSION=2.15.3
 ARG LIBXML_SHA256=78262a6e7ac170d6528ebfe2efccdf220191a5af6a6cd61ea4a9a9a5042c7a07
+ARG SOURCE_DATE_EPOCH
 
 ENV PKG_CONFIG_PATH=/usr/local/lib/pkgconfig \
-    LD_LIBRARY_PATH=/usr/local/lib
+    LD_LIBRARY_PATH=/usr/local/lib \
+    SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 
 RUN sed -i \
       -e "s|http://deb.debian.org/debian-security|https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
@@ -49,6 +51,7 @@ RUN curl --fail --location --proto '=https' --tlsv1.2 \
     && ldconfig
 
 RUN docker-php-source extract \
+    && test -n "${SOURCE_DATE_EPOCH}" \
     && cd /usr/src/php \
     && ./configure \
       --build="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)" \

@@ -20,3 +20,9 @@ XMLWriter, spreadsheet XML, malformed input, and external-entity rejection. PHP
 loads the image's pinned libxml2 2.15.3 for those paths. A compatibility failure
 blocks the candidate; it must not be bypassed by falling back to a vulnerable
 library or by suppressing scanner evidence.
+
+PHP embeds its build date in the executable and Apache module. All candidate
+build entry points therefore derive `SOURCE_DATE_EPOCH` from the selected Git
+commit and expose it to the compiler. Release evidence compares two independent
+no-cache OCI builds and rejects the candidate unless their manifest digests are
+identical.

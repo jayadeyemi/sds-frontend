@@ -1,4 +1,4 @@
-FROM docker.io/library/php:8.2.29-apache-bookworm@sha256:c2408ddfc8988020e521f5a666cf23e11cba795f03fc1dbc4b1c233337ca7d5f
+FROM docker.io/library/php:8.2.33-apache-bookworm@sha256:6881882e17f94400246345313750a8e417525ca71d659546b8baf3a2a1ed245b
 
 ARG SOURCE_REVISION=cb924d5edd0867c8b3c3ad68d69870819a77d98b
 LABEL org.opencontainers.image.source="https://github.com/indiana-university/sds-frontend" \

@@ -52,6 +52,13 @@ class UpstreamCharacterizationTests(unittest.TestCase):
         versions = {package["name"]: package["version"] for package in lock["packages"]}
         self.assertEqual("7.15.3", versions["guzzlehttp/guzzle"])
         self.assertEqual("2.13.0", versions["guzzlehttp/psr7"])
+        self.assertEqual("1.0.0", versions["facile-it/php-openid-client"])
+        self.assertEqual("1.0.0", versions["facile-it/php-jose-verifier"])
+        self.assertEqual("4.1.7", versions["web-token/jwt-library"])
+        self.assertNotIn("fgrosse/phpasn1", versions)
+        self.assertFalse(
+            [package["name"] for package in lock["packages"] if package.get("abandoned")]
+        )
         installed = json.loads(
             (OMEKA / "modules/OIDC/vendor/composer/installed.json").read_text()
         )
@@ -61,6 +68,14 @@ class UpstreamCharacterizationTests(unittest.TestCase):
         }
         self.assertEqual(versions["guzzlehttp/guzzle"], installed_versions["guzzlehttp/guzzle"])
         self.assertEqual(versions["guzzlehttp/psr7"], installed_versions["guzzlehttp/psr7"])
+        self.assertEqual(
+            versions["facile-it/php-openid-client"],
+            installed_versions["facile-it/php-openid-client"],
+        )
+        self.assertEqual(
+            versions["web-token/jwt-library"],
+            installed_versions["web-token/jwt-library"],
+        )
 
     def test_default_media_contract_keeps_existing_thumbnail_formats(self):
         settings = (OMEKA / "application/src/Form/SettingForm.php").read_text()

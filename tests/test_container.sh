@@ -35,3 +35,6 @@ docker run --rm --read-only \
 
 IMAGE="$IMAGE" sh "$(dirname "$0")/test_media_policy.sh"
 IMAGE="$IMAGE" DEBUG_IMAGE="$DEBUG_IMAGE" sh "$(dirname "$0")/test_runtime_tooling.sh"
+IMAGE="$IMAGE" sh "$(dirname "$0")/test_xml_security.sh"
+IMAGE="$IMAGE" python3 "$(dirname "$0")/test_oidc_https.py"
+sh "$(dirname "$0")/test_composer_audit.sh"

@@ -34,7 +34,7 @@ class ContainerContractTests(unittest.TestCase):
         manifests = [
             ROOT / item.decode()
             for item in tracked
-            if item.endswith((b".yaml", b".yml"))
+            if item.endswith((b".yaml", b".yml")) and (ROOT / item.decode()).is_file()
         ]
         for manifest in manifests:
             self.assertNotIn("packaging-debug", manifest.read_text(errors="ignore"))

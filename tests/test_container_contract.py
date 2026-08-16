@@ -1,4 +1,5 @@
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -10,12 +11,33 @@ class ContainerContractTests(unittest.TestCase):
     def test_base_image_and_runtime_user_are_immutable(self):
         dockerfile = (ROOT / "Dockerfile").read_text()
         from_lines = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
-        self.assertGreaterEqual(len(from_lines), 2)
-        for line in from_lines:
+        self.assertGreaterEqual(len(from_lines), 4)
+        for line in from_lines[:2]:
             self.assertRegex(line, r"^FROM .+@sha256:[0-9a-f]{64}(?: AS [a-z-]+)?$")
+        self.assertEqual("FROM runtime-base AS debug", from_lines[-2])
+        self.assertEqual("FROM runtime-base AS runtime", from_lines[-1])
         self.assertIn("USER 10001:10001", dockerfile)
         self.assertIn("EXPOSE 8080", dockerfile)
         self.assertNotRegex(dockerfile, re.compile(r"\b(latest|sudo)\b"))
+
+    def test_debug_target_is_explicitly_non_deployable(self):
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        makefile = (ROOT / "Makefile").read_text()
+        self.assertIn('io.openstack-hub.sds.deployable="false"', dockerfile)
+        self.assertIn("docker build --pull --target debug", makefile)
+        tracked = subprocess.run(
+            ["git", "ls-files", "-z"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        ).stdout.split(b"\0")
+        manifests = [
+            ROOT / item.decode()
+            for item in tracked
+            if item.endswith((b".yaml", b".yml"))
+        ]
+        for manifest in manifests:
+            self.assertNotIn("packaging-debug", manifest.read_text(errors="ignore"))
 
     def test_runtime_configuration_is_not_baked_into_image(self):
         ignored = {

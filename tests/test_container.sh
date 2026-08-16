@@ -34,3 +34,4 @@ docker run --rm --read-only \
   '
 
 IMAGE="$IMAGE" sh "$(dirname "$0")/test_media_policy.sh"
+IMAGE="$IMAGE" DEBUG_IMAGE="$DEBUG_IMAGE" sh "$(dirname "$0")/test_runtime_tooling.sh"

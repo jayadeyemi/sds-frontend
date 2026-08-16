@@ -34,3 +34,12 @@ requires all of the following in a new candidate:
 
 Existing pods cannot activate a decoder through an environment variable,
 ConfigMap, or writable policy mount.
+
+## Runtime and debug images
+
+The default `runtime` target contains Apache, PHP, required extensions,
+runtime libraries, ImageMagick, and the application. Compilers, development
+headers, and PHP build helpers are removed. `make debug-image` builds the
+separate `debug` target for local diagnostics. It is labeled non-deployable,
+runs as the same non-root user, and must never be used by a deployment manifest
+or published as the candidate runtime.

@@ -87,7 +87,7 @@ RUN docker-php-source extract \
     && php -r 'exit(LIBXML_DOTTED_VERSION === "2.15.3" ? 0 : 1);' \
     && php -r 'foreach (["dom", "SimpleXML", "xml", "xmlreader", "xmlwriter", "curl", "gd", "intl", "mbstring", "pdo_mysql", "zip"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "missing extension {$extension}\n"); exit(1); } }'
 
-FROM docker.io/library/php:8.2.33-apache-trixie@sha256:7e06895d44c29647db123c1b6410dbd7765ccbdd36054b941325ce59a486397b AS runtime
+FROM docker.io/library/php:8.2.33-apache-trixie@sha256:7e06895d44c29647db123c1b6410dbd7765ccbdd36054b941325ce59a486397b AS runtime-base
 
 ARG SOURCE_REVISION=cb924d5edd0867c8b3c3ad68d69870819a77d98b
 ARG DEBIAN_SNAPSHOT=20260816T000000Z
@@ -114,7 +114,23 @@ RUN sed -i \
       libtiff6=4.7.0-3+deb13u3 \
       libzip5=1.11.3-2 \
       poppler-utils=25.03.0-5+deb13u4 \
+    && apt-get purge -y --auto-remove \
+      autoconf \
+      dpkg-dev \
+      file \
+      g++ \
+      gcc \
+      libc6-dev \
+      linux-libc-dev \
+      make \
+      pkg-config \
+      re2c \
     && rm -rf /var/lib/apt/lists/* \
+      /usr/local/include/php \
+      /usr/local/lib/php/build \
+      /usr/src/php* \
+    && rm -f /usr/local/bin/php-config /usr/local/bin/phpize \
+      /usr/local/php/man/man1/php-config.1 /usr/local/php/man/man1/phpize.1 \
     && rm -f /var/cache/ldconfig/aux-cache /var/log/alternatives.log \
       /var/log/apt/history.log /var/log/apt/term.log /var/log/dpkg.log
 
@@ -170,3 +186,27 @@ WORKDIR /var/www/html
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/opt/sds-packaging/entrypoint.sh"]
+
+FROM runtime-base AS debug
+
+USER root
+LABEL io.openstack-hub.sds.deployable="false" \
+      io.openstack-hub.sds.purpose="local diagnostics only"
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+      autoconf=2.72-3.1 \
+      dpkg-dev=1.22.22 \
+      file=1:5.46-5 \
+      g++=4:14.2.0-1 \
+      gcc=4:14.2.0-1 \
+      libc6-dev=2.41-12+deb13u3 \
+      linux-libc-dev=6.12.100-1 \
+      make=4.4.1-2 \
+      pkg-config=1.8.1-4 \
+      re2c=4.1-1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /var/cache/ldconfig/aux-cache /var/log/alternatives.log \
+      /var/log/apt/history.log /var/log/apt/term.log /var/log/dpkg.log
+USER 10001:10001
+
+FROM runtime-base AS runtime

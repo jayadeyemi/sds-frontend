@@ -10,16 +10,16 @@ ENV APPLICATION_ENV=production \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-      ghostscript \
-      imagemagick \
-      libcurl4-openssl-dev \
-      libfreetype6-dev \
-      libicu-dev \
-      libjpeg62-turbo-dev \
-      libonig-dev \
-      libpng-dev \
-      libzip-dev \
-      poppler-utils \
+      ghostscript=10.0.0~dfsg-11+deb12u8 \
+      imagemagick=8:6.9.11.60+dfsg-1.6+deb12u13 \
+      libcurl4-openssl-dev=7.88.1-10+deb12u15 \
+      libfreetype6-dev=2.12.1+dfsg-5+deb12u4 \
+      libicu-dev=72.1-3+deb12u1 \
+      libjpeg62-turbo-dev=1:2.1.5-2 \
+      libonig-dev=6.9.8-1 \
+      libpng-dev=1.6.39-2+deb12u5 \
+      libzip-dev=1.7.3-1+b1 \
+      poppler-utils=22.12.0-2+deb12u3 \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" curl gd intl mbstring pdo_mysql zip \
     && rm -rf /var/lib/apt/lists/*

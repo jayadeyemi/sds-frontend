@@ -46,6 +46,22 @@ class ContainerContractTests(unittest.TestCase):
         ):
             self.assertIn(path, dockerfile)
 
+    def test_media_policy_is_fixed_and_reviewable(self):
+        policy = (ROOT / "packaging" / "imagemagick-policy.xml").read_text()
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        self.assertIn('pattern="{BMP,GIF,ICO,JP2,PNG,TIFF,WEBP}"', policy)
+        self.assertIn('rights="read|write" pattern="JPEG"', policy)
+        self.assertIn('pattern="{HEIC,AVIF}"', policy)
+        self.assertIn('pattern="{PS,PS2,PS3,EPS,PDF,XPS}"', policy)
+        self.assertIn('pattern="*"', policy)
+        for resource in ("memory", "map", "disk", "area", "width", "height", "time"):
+            self.assertIn(f'name="{resource}"', policy)
+        self.assertIn(
+            "COPY packaging/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml",
+            dockerfile,
+        )
+        self.assertNotRegex(dockerfile, re.compile(r"MAGICK_CONFIGURE_PATH|MAGICK_SECURITY_POLICY"))
+
 
 if __name__ == "__main__":
     unittest.main()

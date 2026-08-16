@@ -15,6 +15,12 @@ reviewed dependency-only security updates requested by the fork owner.
   source and destination checksums, and perform them in the image build.
 - Render `database.ini` and `local.config.php` into runtime writable storage;
   do not mutate the source checkout or bake rendered configuration into images.
+- Keep thumbnail decoder policy immutable in `packaging/imagemagick-policy.xml`.
+  Any future media addition must pin patched decoder libraries, update the
+  policy in Git, require the Omeka administrator to update the site's MIME and
+  extension lists, add valid and malformed fixtures, and rebuild, scan, sign,
+  verify, and publish a new immutable image digest. Never expose decoder
+  activation through an environment variable, ConfigMap, or writable mount.
 - Run `make test` before every commit. Container handover additionally requires
   `make test-container` and the OpenStack Hub candidate validator.
 - Commits on `agent/security-clean-images` are fork-owner-authorized candidate

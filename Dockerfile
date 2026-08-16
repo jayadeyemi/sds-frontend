@@ -145,6 +145,7 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 
 COPY omeka/SDS_2_0/omekaS_v_4_1_1/ /var/www/html/
 COPY packaging/ /opt/sds-packaging/
+COPY packaging/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
 COPY ["omeka/SDS Core Code Files to Replace/", "/tmp/sds-core/"]
 COPY ["omeka/SDS Theme for Omeka S/SDS_theme/", "/tmp/sds-theme/"]
 
@@ -160,6 +161,7 @@ RUN /opt/sds-packaging/apply-substitutions.sh /tmp/sds-core /tmp/sds-theme /var/
     && find /var/www/html -type d -exec chmod 0755 {} + \
     && find /var/www/html -type f -exec chmod 0644 {} + \
     && chmod 0755 /opt/sds-packaging/entrypoint.sh /opt/sds-packaging/apply-substitutions.sh \
+    && chmod 0644 /etc/ImageMagick-7/policy.xml \
     && php -l /opt/sds-packaging/render-config.php \
     && php -l /var/www/html/index.php \
     && php -l /var/www/html/application/Module.php

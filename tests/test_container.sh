@@ -32,3 +32,5 @@ docker run --rm --read-only \
       *) exit 1 ;;
     esac
   '
+
+IMAGE="$IMAGE" sh "$(dirname "$0")/test_media_policy.sh"

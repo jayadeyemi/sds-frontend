@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class ContainerContractTests(unittest.TestCase):
     def test_base_image_and_runtime_user_are_immutable(self):
         dockerfile = (ROOT / "Dockerfile").read_text()
-        self.assertRegex(dockerfile.splitlines()[0], r"^FROM .+@sha256:[0-9a-f]{64}$")
+        from_lines = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
+        self.assertGreaterEqual(len(from_lines), 2)
+        for line in from_lines:
+            self.assertRegex(line, r"^FROM .+@sha256:[0-9a-f]{64}(?: AS [a-z-]+)?$")
         self.assertIn("USER 10001:10001", dockerfile)
         self.assertIn("EXPOSE 8080", dockerfile)
         self.assertNotRegex(dockerfile, re.compile(r"\b(latest|sudo)\b"))

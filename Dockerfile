@@ -1,6 +1,96 @@
-FROM docker.io/library/php:8.2.33-apache-bookworm@sha256:6881882e17f94400246345313750a8e417525ca71d659546b8baf3a2a1ed245b
+FROM docker.io/library/php:8.2.33-apache-trixie@sha256:7e06895d44c29647db123c1b6410dbd7765ccbdd36054b941325ce59a486397b AS php-builder
+
+ARG DEBIAN_SNAPSHOT=20260816T000000Z
+ARG LIBXML_VERSION=2.15.3
+ARG LIBXML_SHA256=78262a6e7ac170d6528ebfe2efccdf220191a5af6a6cd61ea4a9a9a5042c7a07
+
+ENV PKG_CONFIG_PATH=/usr/local/lib/pkgconfig \
+    LD_LIBRARY_PATH=/usr/local/lib
+
+RUN sed -i \
+      -e "s|http://deb.debian.org/debian-security|https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
+      -e "s|http://deb.debian.org/debian|https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}|" \
+      -e 's| trixie-updates||' \
+      /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+      apache2-dev=2.4.68-1~deb13u1 \
+      libargon2-dev=0~20190702+dfsg-4+b2 \
+      libcurl4-openssl-dev=8.14.1-2+deb13u4 \
+      libfreetype-dev=2.13.3+dfsg-1+deb13u1 \
+      libicu-dev=76.1-4 \
+      libjpeg62-turbo-dev=1:2.1.5-4 \
+      liblzma-dev=5.8.1-1+deb13u1 \
+      libonig-dev=6.9.9-1+b1 \
+      libpng-dev=1.6.48-1+deb13u5 \
+      libreadline-dev=8.2-6 \
+      libsodium-dev=1.0.18-1+deb13u1 \
+      libsqlite3-dev=3.46.1-7+deb13u1 \
+      libssl-dev=3.5.6-1~deb13u2 \
+      libzip-dev=1.11.3-2 \
+      zlib1g-dev=1:1.3.dfsg+really1.3.1-1+b1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl --fail --location --proto '=https' --tlsv1.2 \
+      "https://download.gnome.org/sources/libxml2/2.15/libxml2-${LIBXML_VERSION}.tar.xz" \
+      --output /tmp/libxml2.tar.xz \
+    && echo "${LIBXML_SHA256}  /tmp/libxml2.tar.xz" | sha256sum --check --strict \
+    && mkdir /tmp/libxml2 \
+    && tar --extract --xz --file /tmp/libxml2.tar.xz --directory /tmp/libxml2 --strip-components=1 \
+    && cd /tmp/libxml2 \
+    && ./configure \
+      --prefix=/usr/local \
+      --disable-static \
+      --without-python \
+    && make -j"$(nproc)" \
+    && make check \
+    && make install \
+    && rm -rf /tmp/libxml2 /tmp/libxml2.tar.xz \
+    && ldconfig
+
+RUN docker-php-source extract \
+    && cd /usr/src/php \
+    && ./configure \
+      --build="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)" \
+      --sysconfdir=/usr/local/etc \
+      --with-config-file-path=/usr/local/etc/php \
+      --with-config-file-scan-dir=/usr/local/etc/php/conf.d \
+      --enable-option-checking=fatal \
+      --with-mhash \
+      --with-pic \
+      --enable-mbstring \
+      --enable-mysqlnd \
+      --with-password-argon2 \
+      --with-sodium=shared \
+      --with-pdo-sqlite=/usr \
+      --with-sqlite3=/usr \
+      --with-curl \
+      --with-iconv \
+      --with-openssl \
+      --with-readline \
+      --with-zlib \
+      --disable-phpdbg \
+      --with-pear \
+      --with-libdir="lib/$(dpkg-architecture --query DEB_HOST_MULTIARCH)" \
+      --disable-cgi \
+      --with-apxs2 \
+      --enable-gd \
+      --with-freetype \
+      --with-jpeg \
+      --enable-intl \
+      --with-pdo-mysql \
+      --with-zip \
+    && make -j"$(nproc)" \
+    && make install \
+    && docker-php-source delete \
+    && ldconfig \
+    && php -r 'exit(LIBXML_DOTTED_VERSION === "2.15.3" ? 0 : 1);' \
+    && php -r 'foreach (["dom", "SimpleXML", "xml", "xmlreader", "xmlwriter", "curl", "gd", "intl", "mbstring", "pdo_mysql", "zip"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "missing extension {$extension}\n"); exit(1); } }'
+
+FROM docker.io/library/php:8.2.33-apache-trixie@sha256:7e06895d44c29647db123c1b6410dbd7765ccbdd36054b941325ce59a486397b AS runtime
 
 ARG SOURCE_REVISION=cb924d5edd0867c8b3c3ad68d69870819a77d98b
+ARG DEBIAN_SNAPSHOT=20260816T000000Z
 LABEL org.opencontainers.image.source="https://github.com/indiana-university/sds-frontend" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.title="SDS frontend packaging candidate"
@@ -8,23 +98,34 @@ LABEL org.opencontainers.image.source="https://github.com/indiana-university/sds
 ENV APPLICATION_ENV=production \
     OMEKA_RUNTIME_CONFIG_DIR=/run/omeka
 
-RUN apt-get update \
+RUN sed -i \
+      -e "s|http://deb.debian.org/debian-security|https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
+      -e "s|http://deb.debian.org/debian|https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}|" \
+      -e 's| trixie-updates||' \
+      /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
-      ghostscript=10.0.0~dfsg-11+deb12u8 \
-      imagemagick=8:6.9.11.60+dfsg-1.6+deb12u13 \
-      libcurl4-openssl-dev=7.88.1-10+deb12u15 \
-      libfreetype6-dev=2.12.1+dfsg-5+deb12u4 \
-      libicu-dev=72.1-3+deb12u1 \
-      libjpeg62-turbo-dev=1:2.1.5-2 \
-      libonig-dev=6.9.8-1 \
-      libpng-dev=1.6.39-2+deb12u5 \
-      libzip-dev=1.7.3-1+b1 \
-      poppler-utils=22.12.0-2+deb12u3 \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" curl gd intl mbstring pdo_mysql zip \
+      ghostscript=10.05.1~dfsg-1+deb13u1 \
+      imagemagick=8:7.1.1.43+dfsg1-1+deb13u11 \
+      libfreetype6=2.13.3+dfsg-1+deb13u1 \
+      libicu76=76.1-4 \
+      libjpeg62-turbo=1:2.1.5-4 \
+      libpng16-16t64=1.6.48-1+deb13u5 \
+      libtiff6=4.7.0-3+deb13u3 \
+      libzip5=1.11.3-2 \
+      poppler-utils=25.03.0-5+deb13u4 \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /var/cache/ldconfig/aux-cache /var/log/alternatives.log \
       /var/log/apt/history.log /var/log/apt/term.log /var/log/dpkg.log
+
+COPY --from=php-builder /usr/local/bin/php /usr/local/bin/php
+COPY --from=php-builder /usr/local/lib/libxml2.so* /usr/local/lib/
+COPY --from=php-builder /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=php-builder /usr/lib/apache2/modules/libphp.so /usr/lib/apache2/modules/libphp.so
+
+RUN ldconfig \
+    && php -r 'exit(LIBXML_DOTTED_VERSION === "2.15.3" ? 0 : 1);' \
+    && php -r 'foreach (["dom", "SimpleXML", "xml", "xmlreader", "xmlwriter", "curl", "gd", "intl", "mbstring", "pdo_mysql", "zip"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "missing extension {$extension}\n"); exit(1); } }'
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && a2enmod rewrite headers \

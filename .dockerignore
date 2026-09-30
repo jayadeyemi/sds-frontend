@@ -1,0 +1,9 @@
+.git
+.github
+**/.DS_Store
+**/__pycache__
+docs/
+tests/
+omeka/SDS_2_0/omekaS_v_4_1_1/config/local.config.php
+omeka/SDS_2_0/omekaS_v_4_1_1/config/database.ini
+
